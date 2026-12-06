@@ -2,7 +2,8 @@ from nexo_v2 import *
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 import numpy as np
 
-SH = "/home/claude/shots/"
+import os
+SH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "shots/")
 
 
 def phone(shot, width=470):

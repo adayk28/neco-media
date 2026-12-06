@@ -1,0 +1,1 @@
+Microsoft Fluent Emoji 3D, MIT license, https://github.com/microsoft/fluentui-emoji

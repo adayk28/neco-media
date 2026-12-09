@@ -47,7 +47,7 @@ x = M; y = 1000
 for t in ["6 cviků", "zhruba 60 min", "Hrudník a triceps"]:
     x = chip_at(d, x, y, t, fS(28), (40, 44, 54), SILVER, (80, 86, 100)) + 12
 d.text((M, 1090), "Celý trénink si přidáš do Nexa", font=fM(30), fill=BODY)
-d.text((M, 1130), "jedním klepnutím. Odkaz je v biu.", font=fM(30), fill=BODY)
+d.text((M, 1130), "jedním klepnutím. Odkaz je v popisku.", font=fM(30), fill=BODY)
 img = glass(img, (M, H - 130, M + 210, H - 64), radius=33, alpha=24, edge=120)
 d = ImageDraw.Draw(img); d.text((M + 30, H - 117), "Posuň  →", font=fS(32), fill=SILVER)
 S.append(img)
@@ -89,7 +89,7 @@ d.text((M, 172), "Ulož si ho", font=fX(84), fill=SILVER)
 grad_text(img, (M, 268), "do Nexa.", fX(84), SILVER, BLUE_L)
 d = ImageDraw.Draw(img)
 d.text((M, 380), "Žádné opisování z fotek.", font=fM(34), fill=BODY)
-steps = [("01", "Otevři odkaz v biu", "@trainwithnexo"),
+steps = [("01", "Otevři odkaz v popisku", "pod tímhle postem"),
          ("02", "Klepni na Přidat", "trénink se uloží do tvých šablon"),
          ("03", "Trénuj a zapisuj", "série, opakování a váhu")]
 y = 470

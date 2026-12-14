@@ -330,30 +330,70 @@ def scene2(t):
         if c0 <= t < c0 + 0.12: fr = zoom(fr, 1.06 - 0.5 * (t - c0))
     return fr
 
+def word(txt, f, col=SILVER):
+    tmp = ImageDraw.Draw(Image.new("L", (1, 1))); w = int(tmp.textlength(txt, font=f)) + 20
+    c = Image.new("RGBA", (w, int(f.size * 1.3)), (0, 0, 0, 0)); ImageDraw.Draw(c).text((10, 0), txt, font=f, fill=col + (255,)); return c
+def grad_word(txt, f):
+    c = word(txt, f, (255, 255, 255)); g = Image.new("RGBA", c.size)
+    for y in range(c.height):
+        col = lerp(SILVER, BLUE_L, y / c.height); ImageDraw.Draw(g).line([(0, y), (c.width, y)], fill=col + (255,))
+    g.putalpha(c.split()[3]); return g
+
 # ------------------------------------------------------------------ SCENE 3: the breaking point (12 - 16 s)
-WEARY = emoji("weary_face_3d.png", 230)
+# The chaos gets calm: scattered bubbles glide into neat aligned rows, fade, and the line fades in word by word.
 LINE3 = "There has to be a better way..."
+S3_SRC = [im for _, im, _ in S1_ITEMS] + [im for _, im, _, _, _ in FLOOD]
+S3_SRC = S3_SRC[:24]
+rr3 = random.Random(5)
+PILL_W, PILL_H = 300, 104
+def calm_pill():
+    c = Image.new("RGBA", (PILL_W, PILL_H), (0, 0, 0, 0)); d = ImageDraw.Draw(c)
+    d.rounded_rectangle([0, 0, PILL_W - 1, PILL_H - 1], radius=28, fill=(30, 35, 46, 255), outline=(78, 92, 130, 255), width=2)
+    d.ellipse([22, 30, 66, 74], fill=(74, 99, 184, 255))
+    d.rounded_rectangle([84, 34, 250, 46], radius=6, fill=(150, 162, 190, 255)); d.rounded_rectangle([84, 58, 200, 68], radius=5, fill=(90, 100, 124, 255))
+    return c
+PILL = calm_pill()
+S3 = []
+for k, im in enumerate(S3_SRC):
+    col, row = k % 3, k // 3
+    tx, ty = VW / 2 + (col - 1) * 330, 470 + row * 132
+    sx, sy = rr3.randint(80, VW - 80), rr3.randint(380, 1600)
+    S3.append((im, sx, sy, rr3.uniform(-14, 14), tx, ty, row, col))
+S3_BG = Image.new("RGB", (VW, VH), (11, 12, 15))
+glow3 = Image.new("RGB", (VW, VH), (0, 0, 0)); ImageDraw.Draw(glow3).ellipse([-200, 1250, VW + 200, VH + 500], fill=(40, 62, 160))
+glow3 = glow3.filter(ImageFilter.GaussianBlur(200))
+f3 = fX(86)
+W3 = []
+for li, line in enumerate(["There has to be", "a better way..."]):
+    tmp = ImageDraw.Draw(Image.new("L", (1, 1))); words = line.split(" ")
+    total = tmp.textlength(line, font=f3); x = (VW - total) / 2
+    for w_ in words:
+        im = word(w_, f3, SILVER); W3.append((im, x - 10 + im.width / 2, 900 + li * 112)); x += tmp.textlength(w_ + " ", font=f3)
+W3B = [(im.filter(ImageFilter.GaussianBlur(10)), x, y) for im, x, y in W3]
+
 def scene3(t, last2):
-    img = Image.new("RGB", (VW, VH), (6, 6, 8))
-    if t < 0.55:   # phone gets put down: screen tilts away and falls
-        p = ein(t / 0.55)
-        ph = last2.resize((int(VW * (1 - 0.35 * p)), int(VH * (1 - 0.35 * p))), Image.BILINEAR).rotate(-18 * p, resample=Image.BICUBIC, expand=True)
-        ph = Image.blend(ph, Image.new("RGB", ph.size, (0, 0, 0)), 0.6 * p)
-        img.paste(ph, (int(VW / 2 - ph.width / 2), int(VH / 2 - ph.height / 2 + 1500 * p * p)))
-        return img
+    img = S3_BG.copy()
+    img = Image.blend(img, ImageChops.add(img, glow3), clamp((t - 2.6) / 1.4) * 0.9)
     img = img.convert("RGBA")
-    n = int(len(LINE3) * clamp((t - 0.75) / 1.3))
-    if n:
-        txt = LINE3[:n]; f = fX(74)
-        d = ImageDraw.Draw(img); lines = wrap(d, txt, f, 860) if n < len(LINE3) else ["There has to be", "a better way..."]
-        if n < len(LINE3):
-            lines = wrap(d, txt, f, 860)
-        y = 860
-        for l in lines:
-            d.text(((VW - d.textlength(l, font=f)) / 2, y), l, font=f, fill=(240, 240, 242)); y += 96
-    if t > 2.2: put(img, WEARY, VW / 2, 680, scale=pop_in(t, 2.2, 0.3))
+    if t < 0.35:   # soft hand off from the last chaos shot
+        img = Image.blend(last2.convert("RGBA"), img, eio(t / 0.35))
+    for k, (im, sx, sy, ang, tx, ty, row, col) in enumerate(S3):
+        p = eio((t - 0.15 - k * 0.025) / 1.15)
+        x, y = sx + (tx - sx) * p, sy + (ty - sy) * p
+        fade = clamp((t - 1.75 - abs(row - 3.5) * 0.05) / 0.45)
+        if fade >= 1:
+            continue
+        sc = (0.62 + (PILL_W / max(im.width, 1) - 0.62) * p) if p < 1 else PILL_W / im.width
+        put(img, im, x, y, scale=0.62 * (1 - p) + (PILL_W / im.width) * p * 0.98, alpha=(1 - clamp((p - 0.55) / 0.35)) * (1 - fade), ang=ang * (1 - p))
+        put(img, PILL, x, y - fade * 40, alpha=clamp((p - 0.55) / 0.35) * (1 - fade), scale=1 - 0.04 * fade)
+    for k, ((im, x, y), (imb, _, _)) in enumerate(zip(W3, W3B)):
+        q = eio((t - 2.0 - k * 0.11) / 0.6)
+        if q <= 0:
+            continue
+        put(img, imb, x, y + (1 - q) * 34, alpha=(1 - q) * 0.8)
+        put(img, im, x, y + (1 - q) * 34, alpha=q)
     fr = img.convert("RGB")
-    return zoom(fr, 1 + 0.03 * (t - 0.55))
+    return zoom(fr, 1 + 0.025 * eio(t / 4.0))
 
 # ------------------------------------------------------------------ SCENE 4: Nexo (16 - 22 s) and the final frame (22 - 25 s)
 BG4 = background(212, (600, 800, 1150)).resize((VW, VH), Image.LANCZOS)
@@ -509,9 +549,11 @@ at(9.3, whoosh(0.2, 0.3))
 for k in range(24): at(9.35 + k * 0.034, click)
 at(10.25, pop); at(10.55, pop); at(10.75, pop); at(10.95, pop)
 at(10.7, whoosh(0.25, 0.3)); at(11.2, tone(300, 200, 0.4, r=0.2, vol=0.25))
-at(12.15, whoosh(0.4, 0.25)); at(12.5, boom)
-for k in range(len(LINE3)): at(12.75 + k * 1.3 / len(LINE3), click * 0.8)
-at(14.2, pop * 0.6)
+at(12.0, whoosh(1.2, 0.18))
+pad = np.zeros(int(2.6 * SR), np.float32)
+for fq in (220.0, 277.2, 329.6):
+    tn = tone(fq, fq, 2.6, vol=0.05); pad += tn * np.sin(np.linspace(0, np.pi, len(tn))) ** 2
+at(13.6, pad)
 at(15.1, riser)
 at(16.0, whoosh(0.5, 0.45)); at(16.0, chime)
 for ta, *_r in CALL: at(ta, ding * 0.7)
